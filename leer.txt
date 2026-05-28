@@ -1,0 +1,24 @@
+Python 3.13
+
+1. Verificar versión de Python
+2. Instalar panda y fastapi
+
+pip install fastapi uvicorn scikit-learn pandas joblib pydantic
+pip install fastapi uvicorn
+pip install pandas scikit-learn joblib
+
+3. ejecutar entrenar_modelo.py para que me gener el otro archivo
+
+4. verificar que el archivo main e index este melo ejecutar por si las moscas
+
+5. En la terminal moverse a la carpeta del proyecto ejemplo en este caso
+cd c:/Users/aldia/Desktop/UCOMPENSAR/IA/pROJECT/
+
+pasar el archivo modelo_uso_celular.pkl si no esta 
+
+6. Levanta el servidor (Backend): En la terminal, arranca FastAPI con uvicorn
+
+python -m uvicorn main:app --reload
+
+7 Ejcutar home y melo 
+

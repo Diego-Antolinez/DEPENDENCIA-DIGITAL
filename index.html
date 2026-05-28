@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor Predictivo - Bienestar Digital</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-principal: #0a0a0a;
+            --bg-tarjeta: #141414;
+            --bg-input: #1a1a1a;
+            --purpura-real: #5b21b6;
+            --purpura-brillo: #8b5cf6;
+            --oro-antiguo: #b8860b;
+            --rojo-alerta: #dc2626;
+            --verde-exito: #16a34a;
+            --texto-claro: #f5f5f5;
+            --texto-mutado: #9ca3af;
+            --borde: #262626;
+        }
+
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: var(--bg-principal); color: var(--texto-claro); margin: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.5; }
+        
+        .hero { text-align: center; padding: 40px 20px; background: linear-gradient(180deg, #1f0b3b 0%, var(--bg-principal) 100%); width: 100%; border-bottom: 2px solid var(--purpura-real); margin-bottom: 30px; }
+        .hero h1 { color: var(--texto-claro); margin: 0; font-size: 2.2em; font-weight: 800; }
+        .hero h1 span { color: var(--oro-antiguo); }
+        .hero p { color: var(--texto-mutado); font-size: 1.1em; max-width: 600px; margin: 10px auto 0; }
+
+        .container-wrapper { width: 100%; max-width: 1100px; padding: 0 20px; box-sizing: border-box; }
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 25px; margin-bottom: 30px; }
+        @media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
+
+        .card { background-color: var(--bg-tarjeta); padding: 25px; border-radius: 12px; border: 1px solid var(--borde); box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+        h2 { color: var(--purpura-brillo); margin-top: 0; border-bottom: 1px solid var(--borde); padding-bottom: 8px; font-weight: 600; font-size: 1.2em; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--texto-mutado); font-size: 0.9em; font-weight: 600; }
+        .error-msg { color: var(--rojo-alerta); font-size: 0.8em; display: none; font-weight: normal; }
+        
+        input, select { width: 100%; padding: 10px; background-color: var(--bg-input); border: 1px solid var(--borde); border-radius: 6px; color: white; box-sizing: border-box; font-family: inherit; font-size: 1em; }
+        input:focus, select:focus { border-color: var(--oro-antiguo); outline: none; box-shadow: 0 0 8px rgba(184, 134, 11, 0.2); }
+        
+        .btn-submit { width: 100%; padding: 14px; background: var(--purpura-real); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1.05em; text-transform: uppercase; transition: background 0.3s; margin-top: 10px; }
+        .btn-submit:hover { background: var(--purpura-brillo); }
+        .btn-submit:disabled { background: #333; color: #666; cursor: not-allowed; }
+
+        .resultado-banner { padding: 15px; border-radius: 8px; font-weight: 800; text-align: center; margin-bottom: 20px; display: none; font-size: 1.3em; letter-spacing: 1px; }
+        .estado-critico { background-color: rgba(220, 38, 38, 0.15); border: 1px solid var(--rojo-alerta); color: #fca5a5; }
+        .estado-ok { background-color: rgba(22, 163, 74, 0.15); border: 1px solid var(--verde-exito); color: #86efac; }
+
+        .info-panel { background-color: var(--bg-input); padding: 15px; border-radius: 8px; border-left: 4px solid var(--purpura-real); margin-bottom: 20px; }
+        .info-text { margin: 0; font-size: 0.95em; color: #e5e5e5; }
+        .info-text strong { color: var(--oro-antiguo); }
+
+        /* Panel Dinámico de Salud */
+        .panel-medico { padding: 20px; border-radius: 8px; margin-bottom: 20px; display: none; border: 1px solid var(--borde); }
+        .panel-medico.alerta { border-top: 4px solid var(--rojo-alerta); background-color: rgba(220, 38, 38, 0.05); }
+        .panel-medico.sano { border-top: 4px solid var(--verde-exito); background-color: rgba(22, 163, 74, 0.05); }
+        .panel-medico h3 { margin-top: 0; margin-bottom: 15px; font-size: 1.1em; }
+        .panel-medico ul { margin: 0; padding-left: 20px; font-size: 0.95em; color: #d1d5db; }
+        .panel-medico li { margin-bottom: 10px; }
+
+        .metrics-simple { display: flex; justify-content: space-around; background-color: var(--bg-input); padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid var(--borde); }
+        .metric-item { text-align: center; }
+        .metric-value { font-size: 1.6em; font-weight: bold; color: white; display: block; }
+        .metric-label { font-size: 0.8em; color: var(--texto-mutado); text-transform: uppercase; }
+
+        /* ===== ESTILOS DEL TOOLTIP (VENTANA FLOTANTE) ===== */
+        .tooltip-container { position: relative; cursor: help; }
+        .tooltip-text {
+            visibility: hidden; opacity: 0; position: absolute;
+            bottom: 110%; left: 50%; transform: translateX(-50%);
+            background-color: #111; border: 1px solid var(--purpura-brillo);
+            color: var(--texto-claro); text-align: center; padding: 12px;
+            border-radius: 8px; font-size: 0.8rem; width: 220px;
+            z-index: 100; transition: opacity 0.3s ease, visibility 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.8); font-weight: 400; text-transform: none;
+            letter-spacing: normal; line-height: 1.4;
+        }
+        .tooltip-text strong { color: var(--oro-antiguo); }
+        /* Flechita apuntando hacia abajo */
+        .tooltip-text::after {
+            content: ""; position: absolute; top: 100%; left: 50%;
+            margin-left: -6px; border-width: 6px; border-style: solid;
+            border-color: var(--purpura-brillo) transparent transparent transparent;
+        }
+        .tooltip-container:hover .tooltip-text { visibility: visible; opacity: 1; }
+        /* ========================================================= */
+
+        .charts-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .chart-box { height: 220px; width: 100%; position: relative; } 
+        
+        .history-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9em; }
+        .history-table th, .history-table td { padding: 10px; text-align: left; border-bottom: 1px solid var(--borde); }
+        .history-table th { color: var(--oro-antiguo); font-weight: 600; font-size: 0.85em; }
+        
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: bold; }
+        .badge-rojo { background: rgba(220, 38, 38, 0.2); color: #fca5a5; }
+        .badge-verde { background: rgba(22, 163, 74, 0.2); color: #86efac; }
+
+        /* ===== NUEVOS ESTILOS PARA LA SECCIÓN CIENTÍFICA ===== */
+        .ciencia-section { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 40px; }
+        @media (max-width: 850px) { .ciencia-section { grid-template-columns: 1fr; } }
+        
+        .list-practicas { padding-left: 20px; color: var(--texto-mutado); font-size: 0.95em; margin-bottom: 20px; }
+        .list-practicas li { margin-bottom: 12px; }
+        .list-practicas strong { color: var(--verde-exito); }
+        
+        .btn-link { 
+            display: inline-block; padding: 12px 20px; background-color: transparent; 
+            border: 1px solid var(--purpura-brillo); color: var(--purpura-brillo); 
+            text-decoration: none; border-radius: 6px; font-weight: bold; 
+            transition: all 0.3s; margin-top: 10px; text-align: center; 
+            font-size: 0.9em; text-transform: uppercase; width: 100%; box-sizing: border-box;
+        }
+        .btn-link:hover { 
+            background-color: var(--purpura-brillo); color: #fff; 
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.4); 
+        }
+        
+        .ref-item { background-color: var(--bg-input); padding: 15px; border-radius: 6px; margin-bottom: 12px; font-size: 0.85em; color: #a3a3a3; border: 1px solid var(--borde); line-height: 1.6; }
+        /* ===================================================== */
+    </style>
+</head>
+<body>
+
+    <div class="hero">
+        <h1>Análisis de <span>Bienestar Digital</span></h1>
+        <p>Ingresa tus datos de la última hora para conocer tu nivel de dependencia conductual.</p>
+    </div>
+
+    <div class="container-wrapper">
+        <div class="dashboard-grid">
+            
+            <div class="card">
+                <h2>1. Tus Datos (Última Hora)</h2>
+                <form id="form-ia" onsubmit="procesarDiagnostico(event)">
+                    
+                    <div class="form-group">
+                        <label>Veces que desbloqueaste el celular: <span class="error-msg" id="err-desb">Max 100</span></label>
+                        <input type="number" id="desbloqueos" required min="0" max="100" value="15" oninput="validarInputs()">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>¿Qué hora es? (0-23): <span class="error-msg" id="err-hora">Solo 0 a 23</span></label>
+                        <input type="number" id="hora" required min="0" max="23" value="20" oninput="validarInputs()">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>¿Qué usaste más?</label>
+                        <select id="app_social">
+                            <option value="1">Redes Sociales (TikTok, IG, FB)</option>
+                            <option value="0">Herramientas (Estudio, Trabajo)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Minutos de uso (Max 60): <span class="error-msg" id="err-dur">Solo hay 60 min/hora</span></label>
+                        <input type="number" id="duracion_prev" required min="0" max="60" value="45" oninput="validarInputs()">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Notificaciones recibidas: <span class="error-msg" id="err-not">Max 200</span></label>
+                        <input type="number" id="notificaciones" required min="0" max="200" value="30" oninput="validarInputs()">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>¿Qué día es hoy?</label>
+                        <select id="dia_semana">
+                            <option value="0">Lunes</option><option value="1">Martes</option><option value="2">Miércoles</option>
+                            <option value="3">Jueves</option><option value="4">Viernes</option><option value="5">Sábado</option><option value="6">Domingo</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" id="btn-calcular" class="btn-submit">Analizar mis hábitos</button>
+                </form>
+            </div>
+
+            <div class="card" style="display: flex; flex-direction: column;">
+                <h2>2. Dictamen de la IA</h2>
+                
+                <div id="resultado-alerta" class="resultado-banner"></div>
+
+                <div id="contenedor-indicadores" style="display: none;">
+                    
+                    <div class="metrics-simple">
+                        
+                        <div class="metric-item tooltip-container">
+                            <span class="metric-value" id="lbl-score" style="color: var(--oro-antiguo);">0</span>
+                            <span class="metric-label">Nivel de Alerta ⓘ</span>
+                            <span class="tooltip-text" id="tooltip-score">Calculando métricas...</span>
+                        </div>
+                        
+                        <div class="metric-item tooltip-container">
+                            <span class="metric-value" id="lbl-prob">0%</span>
+                            <span class="metric-label">Prob. de Riesgo ⓘ</span>
+                            <span class="tooltip-text" id="tooltip-prob">Calculando métricas...</span>
+                        </div>
+
+                    </div>
+                    
+                    <div class="info-panel">
+                        <p class="info-text" id="lbl-analisis"></p>
+                    </div>
+
+                    <div id="panel-salud" class="panel-medico"></div>
+
+                    <div class="charts-container">
+                        <div class="chart-box">
+                            <canvas id="chartTorta"></canvas>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="chartBarras"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="texto-espera" style="text-align: center; color: var(--texto-mutado); margin: auto 0; padding: 40px 0;">
+                    Llena los datos a la izquierda para generar tu diagnóstico clínico visual.
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 30px;">
+            <h2>Registro de Sesiones</h2>
+            <div style="overflow-x: auto;">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Minutos Usados</th>
+                            <th>Desbloqueos</th>
+                            <th>Diagnóstico</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-historial">
+                        <tr><td colspan="4" style="text-align: center; color: var(--texto-mutado);">Sin datos aún.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="ciencia-section">
+            
+            <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <h2>¿Por qué nos volvemos dependientes?</h2>
+                    <p style="color: var(--texto-mutado); font-size: 0.95em; margin-bottom: 15px;">
+                        Las aplicaciones modernas están diseñadas usando principios de psicología conductual para hackear nuestra atención. Nuestro algoritmo evalúa estas tres causas principales:
+                    </p>
+                    <ul class="list-practicas" style="color: var(--texto-mutado);">
+                        <li><strong style="color: var(--oro-antiguo);">1. Refuerzo Intermitente:</strong> Funciona igual que una máquina tragamonedas. Al deslizar la pantalla (scroll), tu cerebro libera <em>dopamina</em> por la intriga de no saber si el próximo video o notificación será bueno.</li>
+                        <li><strong style="color: var(--oro-antiguo);">2. Scroll Infinito:</strong> Elimina las señales de parada naturales. Antes un periódico se terminaba, hoy el contenido nunca acaba, lo que causa una fuerte <em>distorsión temporal</em>.</li>
+                        <li><strong style="color: var(--oro-antiguo);">3. FOMO (Fear Of Missing Out):</strong> La ansiedad social persistente que nos hace creer que nos perderemos algo crucial si no revisamos el teléfono constantemente.</li>
+                    </ul>
+                </div>
+                
+                <a href="https://www.humanetech.com/take-control" target="_blank" class="btn-link">
+                    Seguir Leyendo: Hábitos Conscientes ↗
+                </a>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 25px;">
+                
+                <div class="card" style="flex: 1;">
+                    <h2>Buenas Prácticas Comprobadas</h2>
+                    <ul class="list-practicas">
+                        <li><strong>Zonas Libres de Pantallas:</strong> Evita llevar el celular a lugares de descanso profundo como tu cama o a la mesa mientras comes.</li>
+                        <li><strong>Agrupación de Alertas:</strong> Configura tu sistema para que agrupe las notificaciones y solo te las entregue 2 o 3 veces al día.</li>
+                        <li><strong>Micro-Fricción:</strong> Mueve tus apps más adictivas a una carpeta escondida. Ese segundo extra de búsqueda le da a tu cerebro la oportunidad de frenar el impulso.</li>
+                    </ul>
+                </div>
+                
+                <div class="card" style="flex: 1;">
+                    <h2>Referencias Académicas</h2>
+                    <div class="ref-item">
+                        <strong style="color: #e5e5e5;">Montag, C., & Walla, P. (2016).</strong><br> 
+                        <em>Beyond digital addiction and why we all suffer from digital overuse.</em> Cogent Psychology.
+                    </div>
+                    <div class="ref-item">
+                        <strong style="color: #e5e5e5;">Lin, Y. H., et al. (2015).</strong><br> 
+                        <em>Time distortion associated with smartphone addiction via a mobile application.</em> Journal of Psychiatric Research.
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        </div>
+
+    <script>
+        // Variables globales para los gráficos
+        let instanciaBarras = null;
+        let instanciaTorta = null;
+        let historialDatos = [];
+
+        function validarInputs() {
+            const d = document.getElementById('desbloqueos');
+            const h = document.getElementById('hora');
+            const m = document.getElementById('duracion_prev');
+            const n = document.getElementById('notificaciones');
+            const btn = document.getElementById('btn-calcular');
+            let formValido = true;
+
+            const check = (el, max, errId) => {
+                if(parseInt(el.value) > max || parseInt(el.value) < 0 || isNaN(parseInt(el.value))) {
+                    document.getElementById(errId).style.display = 'inline';
+                    el.style.borderColor = 'var(--rojo-alerta)';
+                    formValido = false;
+                } else {
+                    document.getElementById(errId).style.display = 'none';
+                    el.style.borderColor = 'var(--borde)';
+                }
+            };
+
+            check(d, 100, 'err-desb');
+            check(h, 23, 'err-hora');
+            check(m, 60, 'err-dur'); 
+            check(n, 200, 'err-not');
+
+            btn.disabled = !formValido;
+        }
+
+        async function procesarDiagnostico(event) {
+            event.preventDefault();
+
+            const parametros = {
+                desbloqueos: parseInt(document.getElementById('desbloqueos').value) || 0,
+                hora: parseInt(document.getElementById('hora').value) || 0,
+                app_social: parseInt(document.getElementById('app_social').value) || 0,
+                duracion_prev: parseInt(document.getElementById('duracion_prev').value) || 0,
+                notificaciones: parseInt(document.getElementById('notificaciones').value) || 0,
+                dia_semana: parseInt(document.getElementById('dia_semana').value) || 0
+            };
+
+            try {
+                const btn = document.getElementById('btn-calcular');
+                btn.innerText = "Pensando...";
+                btn.disabled = true;
+
+                const peticion = await fetch('http://127.0.0.1:8000/predecir', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(parametros)
+                });
+
+                if (peticion.status === 422) throw new Error("Datos inválidos. Revisa los límites.");
+                if (!peticion.ok) throw new Error("Falla de conexión.");
+
+                const datosApi = await peticion.json();
+
+                // Mostrar paneles
+                document.getElementById('texto-espera').style.display = 'none';
+                document.getElementById('contenedor-indicadores').style.display = 'block';
+                
+                const esAlerta = datosApi.resultado.includes("Ex") || datosApi.resultado.includes("Crítica");
+
+                const alerta = document.getElementById('resultado-alerta');
+                alerta.style.display = 'block';
+                alerta.innerText = datosApi.resultado;
+                alerta.className = esAlerta ? "resultado-banner estado-critico" : "resultado-banner estado-ok";
+
+                document.getElementById('lbl-score').innerText = datosApi.score_digital;
+                document.getElementById('lbl-prob').innerText = `${datosApi.probabilidad_porcentaje}%`;
+                
+                // === LÓGICA DINÁMICA: TOOLTIP DEL NIVEL DE ALERTA (SCORE) ===
+                const tooltipScore = document.getElementById('tooltip-score');
+                if(datosApi.score_digital >= 80) {
+                    tooltipScore.innerHTML = "<strong>Nivel Crítico:</strong> Tu puntaje (" + datosApi.score_digital + "/100) es muy alto. Refleja un patrón de uso impulsivo y compulsivo que requiere atención médica o mitigación inmediata.";
+                } else if(datosApi.score_digital >= 50) {
+                    tooltipScore.innerHTML = "<strong>Nivel Moderado:</strong> Tu puntaje (" + datosApi.score_digital + "/100) indica fatiga digital. Deberías reducir el uso continuo y aplicar pausas activas para evitar que suba.";
+                } else {
+                    tooltipScore.innerHTML = "<strong>Nivel Saludable:</strong> Tu puntaje (" + datosApi.score_digital + "/100) es excelente. Demuestras un manejo sano y consciente de tu tiempo en pantalla.";
+                }
+
+                // === LÓGICA DINÁMICA: TOOLTIP DE LA PROBABILIDAD DE RIESGO ===
+                const tooltipProb = document.getElementById('tooltip-prob');
+                if(datosApi.probabilidad_porcentaje >= 70) {
+                    tooltipProb.innerHTML = "<strong>Probabilidad Alta:</strong> El modelo de IA está " + datosApi.probabilidad_porcentaje + "% seguro de que tus datos coinciden con usuarios que sufren de dependencia digital severa.";
+                } else if (datosApi.probabilidad_porcentaje >= 40) {
+                    tooltipProb.innerHTML = "<strong>Probabilidad Media:</strong> Existe un " + datosApi.probabilidad_porcentaje + "% de coincidencia estadística con hábitos poco saludables. Recomendamos moderación.";
+                } else {
+                    tooltipProb.innerHTML = "<strong>Probabilidad Baja:</strong> Solo hay un " + datosApi.probabilidad_porcentaje + "% de coincidencia con un uso excesivo. Tus patrones están fuera de peligro.";
+                }
+
+                const analisisHTML = datosApi.analisis_inteligente.replace(datosApi.perfil_detectado, `<strong>${datosApi.perfil_detectado}</strong>`);
+                document.getElementById('lbl-analisis').innerHTML = analisisHTML;
+
+                // INYECCIÓN DINÁMICA DE RECOMENDACIONES DE SALUD
+                const panelSalud = document.getElementById('panel-salud');
+                panelSalud.style.display = 'block';
+                
+                if (esAlerta) {
+                    panelSalud.className = "panel-medico alerta";
+                    panelSalud.innerHTML = `
+                        <h3 style="color: var(--rojo-alerta);">🚨 Prescripción Terapéutica Sugerida</h3>
+                        <ul>
+                            <li><strong>Ayuda Clínica Profesional:</strong> En el área de Bogotá y Cundinamarca, existen opciones como la <em>Fundación Semillas de Vida</em> o psiquiatras y psicólogos especialistas (ej. Terapia Cognitivo-Conductual para adicciones). Un profesional puede ayudarte a desarticular la ansiedad por desconexión.</li>
+                            <li><strong>Prevención Visual (Regla 20-20-20):</strong> Cada 20 minutos, aparta la mirada a 20 pies (6 metros) de distancia durante 20 segundos para evitar la fatiga ocular.</li>
+                            <li><strong>Higiene del Sueño:</strong> Restringe el uso de pantallas emisoras de luz azul mínimo 60 minutos antes de dormir para no inhibir la producción natural de melatonina.</li>
+                        </ul>
+                    `;
+                } else {
+                    panelSalud.className = "panel-medico sano";
+                    panelSalud.innerHTML = `
+                        <h3 style="color: var(--verde-exito);">✅ Mantenimiento de Hábitos Saludables</h3>
+                        <ul>
+                            <li><strong>Filtro de Luz Azul:</strong> Mantén el "Modo Noche" de tu dispositivo activo en todo momento para proteger tus ritmos circadianos.</li>
+                            <li><strong>Pausas Activas:</strong> Acompaña tus rutinas de estudio o de gimnasio con períodos donde dejes el celular fuera de tu alcance físico (en otra habitación).</li>
+                            <li><strong>Detox Estratégico:</strong> Considera un día a la semana (ej. domingo) para usar el celular solo para llamadas urgentes.</li>
+                        </ul>
+                    `;
+                }
+
+                agregarAHistorial(parametros, datosApi);
+
+                // DESTRUCCIÓN FORZADA DE GRÁFICOS
+                if (instanciaTorta) {
+                    instanciaTorta.destroy();
+                    instanciaTorta = null;
+                }
+                if (instanciaBarras) {
+                    instanciaBarras.destroy();
+                    instanciaBarras = null;
+                }
+
+                // DIBUJAR NUEVOS GRÁFICOS
+                const ctxTorta = document.getElementById('chartTorta').getContext('2d');
+                instanciaTorta = new Chart(ctxTorta, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Riesgo', 'Sano'],
+                        datasets: [{
+                            data: [datosApi.probabilidad_porcentaje, Math.max(0, 100 - datosApi.probabilidad_porcentaje)],
+                            backgroundColor: [esAlerta ? '#dc2626' : '#b8860b', '#16a34a'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } } }
+                });
+
+                const ctxBarras = document.getElementById('chartBarras').getContext('2d');
+                instanciaBarras = new Chart(ctxBarras, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Desbloqueos', 'Minutos', 'Notificaciones'],
+                        datasets: [
+                            { 
+                                label: 'Tu Uso Actual', 
+                                data: [parametros.desbloqueos, parametros.duracion_prev, parametros.notificaciones], 
+                                backgroundColor: '#8b5cf6',
+                                borderRadius: 4
+                            },
+                            { 
+                                label: 'Uso Normal (Ideal)', 
+                                data: [10, 20, 15], 
+                                backgroundColor: '#333333',
+                                borderRadius: 4
+                            }
+                        ]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: false, 
+                        scales: { 
+                            y: { display: true, ticks: { color: '#9ca3af' }, grid: { color: '#262626' } },
+                            x: { ticks: { color: '#9ca3af' }, grid: { display: false } }
+                        }, 
+                        plugins: { 
+                            legend: { display: true, position: 'top', labels: { color: '#f5f5f5', font: {size: 11} } } 
+                        } 
+                    }
+                });
+
+            } catch (error) {
+                alert(error.message || "Asegúrate de ejecutar el backend (uvicorn).");
+            } finally {
+                const btn = document.getElementById('btn-calcular');
+                btn.innerText = "Analizar mis hábitos";
+                btn.disabled = false;
+            }
+        }
+
+        function agregarAHistorial(params, api) {
+            const tbody = document.getElementById('tabla-historial');
+            if(historialDatos.length === 0) tbody.innerHTML = ''; 
+
+            const fecha = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            const isBad = api.resultado.includes("Ex") || api.resultado.includes("Crítica");
+            const badgeClass = isBad ? "badge-rojo" : "badge-verde";
+            
+            const fila = `
+                <tr>
+                    <td>${fecha}</td>
+                    <td>${params.duracion_prev} min</td>
+                    <td>${params.desbloqueos}</td>
+                    <td><span class="badge ${badgeClass}">${api.resultado}</span></td>
+                </tr>
+            `;
+            
+            tbody.insertAdjacentHTML('afterbegin', fila);
+            historialDatos.push(api);
+            
+            if(tbody.children.length > 4) tbody.removeChild(tbody.lastChild);
+        }
+    </script>
+</body>
+</html>
