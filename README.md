@@ -36,9 +36,9 @@ El dataset fue construido de forma sintética pero controlada utilizando `numpy.
 
 ## 4. Modelos de Machine Learning utilizados
 Durante la fase de experimentación (Google Colab) se evaluaron y compararon tres modelos de clasificación:
-1. Regresión Logística (*Logistic Regression*)
-2. Árbol de Decisión (*Decision Tree*)
-3. **Bosque Aleatorio (*Random Forest Classifier*)**
+1. *Logistic Regression*
+2. *Decision Tree*
+3. *Random Forest Classifier*
 
 **¿Por qué se eligió Random Forest?**
 Se seleccionó como el modelo final debido a su robustez frente al sobreajuste (*overfitting*) al utilizar múltiples árboles de decisión subyacentes. Además, maneja de forma excelente la no linealidad y la correlación entre múltiples variables (por ejemplo, detectar la interacción entre altas horas de la noche y el uso exclusivo de aplicaciones de ocio).
