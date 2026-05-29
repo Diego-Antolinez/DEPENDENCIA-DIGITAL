@@ -1,24 +1,73 @@
+INSTRUCTIVO DE EJECUCIÓN DEL PROYECTO
+Backend FastAPI con Modelo de Machine Learning
 Python 3.13
+Objetivo
+Este instructivo describe los pasos necesarios para verificar el entorno, instalar dependencias, entrenar el modelo, levantar el backend con FastAPI y ejecutar el frontend del proyecto.
+Requisitos previos
 
-1. Verificar versión de Python
-2. Instalar panda y fastapi
+Sistema operativo Windows
+Python versión 3.13 instalado
+Acceso a la terminal CMD
+Navegador web (Chrome recomendado)
 
-pip install fastapi uvicorn scikit-learn pandas joblib pydantic
+
+
+Verificación de la versión de Python
+
+Abrir la terminal CMD y ejecutar el siguiente comando:
+python --version
+El sistema debe mostrar una versión similar a:
+Python 3.13.x
+En caso de que no se muestre esta versión, se debe instalar Python 3.13 y verificar que esté correctamente agregado al PATH del sistema.
+
+
+Instalación de dependencias del proyecto
+
+Desde la terminal CMD, ejecutar los siguientes comandos para instalar las librerías necesarias:
 pip install fastapi uvicorn
-pip install pandas scikit-learn joblib
+pip install pandas scikit-learn joblib pydantic
+También se puede realizar la instalación en un solo comando:
+pip install fastapi uvicorn scikit-learn pandas joblib pydantic
+Estas dependencias son necesarias para el funcionamiento del backend, el entrenamiento del modelo y la validación de datos.
 
-3. ejecutar entrenar_modelo.py para que me gener el otro archivo
 
-4. verificar que el archivo main e index este melo ejecutar por si las moscas
+Entrenamiento del modelo
 
-5. En la terminal moverse a la carpeta del proyecto ejemplo en este caso
-cd c:/Users/aldia/Desktop/UCOMPENSAR/IA/pROJECT/
+Ubicarse en la carpeta donde se encuentra el archivo entrenar_modelo.py y ejecutar el siguiente comando:
+python entrenar_modelo.py
+Al finalizar la ejecución, se debe generar el archivo del modelo entrenado con el nombre:
+modelo_uso_celular.pkl
 
-pasar el archivo modelo_uso_celular.pkl si no esta 
 
-6. Levanta el servidor (Backend): En la terminal, arranca FastAPI con uvicorn
+Ubicación del archivo del modelo
 
+Verificar que el archivo modelo_uso_celular.pkl se encuentre dentro de la carpeta principal del proyecto, junto al archivo main.py.
+Si el archivo fue generado en otra ubicación, copiarlo manualmente y pegarlo en la carpeta del proyecto.
+
+
+Acceso a la carpeta del proyecto
+
+Desde la terminal CMD, desplazarse a la carpeta donde está ubicado el proyecto. Ejemplo:
+cd c:/Users/aldia/Desktop/UCOMPENSAR/IA/PROJECT/
+Verificar que en esta carpeta se encuentren los siguientes archivos:
+
+main.py
+modelo_uso_celular.pkl
+index.html (si aplica)
+
+
+
+Ejecución del servidor Backend (FastAPI)
+
+Desde la carpeta del proyecto, ejecutar el siguiente comando para levantar el servidor:
 python -m uvicorn main:app --reload
+Si la ejecución es correcta, el servidor quedará activo y accesible desde el navegador en la siguiente dirección:
+http://127.0.0.1:8000
 
-7 Ejcutar home y melo 
 
+Ejecución del frontend
+
+Abrir el archivo index.html directamente desde el explorador de archivos o desde un navegador web.
+Con el backend en ejecución, el frontend se comunicará correctamente con el servidor.
+
+Fin del instructivo
